@@ -1,9 +1,12 @@
-// Keyball39 layout ported to roBa / roBa-LP (ZMK) -- DRAFT, not flashed.
-// Source: user's Keyball39 Remap cheat sheet (Layers 0-6), read visually 2026-12-04.
-// See MAPPING.md in the same folder as this file's origin for the position
-// correspondence table and the list of UNRESOLVED items (Macro contents,
-// User/Kb key meanings, some mod-tap details). Placeholders emit nothing
-// meaningful yet: &macro_placeholder N / &kb_placeholder N / &user_placeholder N.
+// Keyball39 layout ported to roBa / roBa-LP (ZMK).
+// Source: user's Keyball39 Remap cheat sheet (Layers 0-6), read visually
+// 2026-12-04, then cross-checked and corrected against a VIA-protocol
+// read-only dump of the actual keyboard (current_keymap_dump.json,
+// 2026-12-04). Measured values win wherever the two disagreed.
+// See MAPPING.md for the position correspondence table and the remaining
+// UNRESOLVED items. Placeholders that remain (&macro_placeholder N for
+// macros that are empty on the device, &kb_placeholder N, and
+// &user_placeholder N) emit keycode 0 (nothing) by design.
 //
 // Layer plan (indices differ from stock roBa, see MAPPING.md):
 //   0 kb_base   = Keyball L0
@@ -34,7 +37,88 @@
 
 / {
     macros {
-        // Placeholder for the user's QMK/Remap macros (contents unknown).
+        // Real macros, converted token-for-token (press/release order)
+        // from the VIA dump of the user's Keyball39 (2026-12-04).
+        // Macro 0: Cmd+Left
+        macro_0: macro_0 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_GUI>, <&macro_tap &kp LEFT_ARROW>, <&macro_release &kp LEFT_GUI>;
+            label = "MACRO_0";
+        };
+        // Macro 1: Cmd+Right
+        macro_1: macro_1 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_GUI>, <&macro_tap &kp RIGHT_ARROW>, <&macro_release &kp LEFT_GUI>;
+            label = "MACRO_1";
+        };
+        // Macro 2: Cmd+Up
+        macro_2: macro_2 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_GUI>, <&macro_tap &kp UP_ARROW>, <&macro_release &kp LEFT_GUI>;
+            label = "MACRO_2";
+        };
+        // Macro 3: RightCtrl+Shift+4
+        macro_3: macro_3 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp RIGHT_CONTROL>, <&macro_press &kp LEFT_SHIFT>, <&macro_tap &kp NUMBER_4>, <&macro_release &kp LEFT_SHIFT>, <&macro_release &kp RIGHT_CONTROL>;
+            label = "MACRO_3";
+        };
+        // Macro 4: Ctrl+Cmd+RightShift+4
+        macro_4: macro_4 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_CONTROL>, <&macro_press &kp LEFT_GUI>, <&macro_press &kp RIGHT_SHIFT>, <&macro_tap &kp NUMBER_4>, <&macro_release &kp RIGHT_SHIFT>, <&macro_release &kp LEFT_GUI>, <&macro_release &kp LEFT_CONTROL>;
+            label = "MACRO_4";
+        };
+        // Macro 6: RightCtrl+F12
+        macro_6: macro_6 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp RIGHT_CONTROL>, <&macro_tap &kp F12>, <&macro_release &kp RIGHT_CONTROL>;
+            label = "MACRO_6";
+        };
+        // Macro 7: Ctrl+Shift+A
+        macro_7: macro_7 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_CONTROL>, <&macro_press &kp LEFT_SHIFT>, <&macro_tap &kp A>, <&macro_release &kp LEFT_SHIFT>, <&macro_release &kp LEFT_CONTROL>;
+            label = "MACRO_7";
+        };
+        // Macro 8: Ctrl+RightShift+S
+        macro_8: macro_8 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_CONTROL>, <&macro_press &kp RIGHT_SHIFT>, <&macro_tap &kp S>, <&macro_release &kp RIGHT_SHIFT>, <&macro_release &kp LEFT_CONTROL>;
+            label = "MACRO_8";
+        };
+        // Macro 9: Ctrl+Shift+D
+        macro_9: macro_9 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_CONTROL>, <&macro_press &kp LEFT_SHIFT>, <&macro_tap &kp D>, <&macro_release &kp LEFT_SHIFT>, <&macro_release &kp LEFT_CONTROL>;
+            label = "MACRO_9";
+        };
+        // Macro 10: types a fixed string (key sequence from the dump;
+        // first character is shifted, the rest are plain taps).
+        macro_10: macro_10 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_tap &kp LS(H)>, <&macro_tap &kp Y>, <&macro_tap &kp U>, <&macro_tap &kp N>, <&macro_tap &kp K>, <&macro_tap &kp R>, <&macro_tap &kp NUMBER_4>, <&macro_tap &kp NUMBER_5>, <&macro_tap &kp F>, <&macro_tap &kp Y>;
+            label = "MACRO_10";
+        };
+        // Macro 14: RightGui+Shift+Ctrl+P
+        macro_14: macro_14 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp RIGHT_GUI>, <&macro_press &kp LEFT_SHIFT>, <&macro_press &kp LEFT_CONTROL>, <&macro_tap &kp P>, <&macro_release &kp LEFT_CONTROL>, <&macro_release &kp LEFT_SHIFT>, <&macro_release &kp RIGHT_GUI>;
+            label = "MACRO_14";
+        };
+        // Placeholder for macros that are EMPTY on the device
+        // (Macro 5, 11, 12, 13, 15 -- measured empty in the VIA dump).
         // The parameter is only an ID label matching the cheat sheet's
         // "Macro N"; it is intentionally not passed to any keycode.
         macro_placeholder: macro_placeholder {
@@ -43,14 +127,17 @@
             bindings = <&kp MACRO_PLACEHOLDER>;
             label = "MACRO_PLACEHOLDER";
         };
-        // Placeholder for Keyball-specific "Kb N" custom keycodes.
+        // Placeholder for Keyball-specific "Kb N" custom keycodes whose
+        // function has no runtime equivalent in ZMK v0.3 / roBa
+        // (CPI_I100, CPI_D100, SCRL_DVI, SCRL_DVD -- see MAPPING.md).
         kb_placeholder: kb_placeholder {
             compatible = "zmk,behavior-macro-one-param";
             #binding-cells = <1>;
             bindings = <&kp MACRO_PLACEHOLDER>;
             label = "KB_PLACEHOLDER";
         };
-        // Placeholder for Keyball-specific "User N" custom keycodes.
+        // Placeholder for Keyball-specific "User N" custom keycodes
+        // (function still unknown; only the keycode values are known).
         user_placeholder: user_placeholder {
             compatible = "zmk,behavior-macro-one-param";
             #binding-cells = <1>;
@@ -67,7 +154,7 @@
 &kp Q &kp W &kp E &kp R &kp T &kp Y &kp U &kp I &kp O &kp P
 &kp A &kp S &kp D &kp F &kp G &mo 7 &mo 5 &kp H &lt 4 J &kp K &kp L &lt 4 MINUS
 &mt LEFT_SHIFT Z &kp X &kp C &kp V &kp B &none &none &kp COMMA &lt 4 N &kp M &mt LEFT_GUI DOT &lt 4 EQUAL
-&kp LEFT_SHIFT &kp LEFT_ALT &mt LEFT_CTRL LEFT_PARENTHESIS &lt 1 LANG2 &lt 2 SPACE &lt 3 LANG1 &lt 2 BACKSPACE &lt 3 ENTER &mt RIGHT_CTRL RIGHT_PARENTHESIS
+&kp LEFT_SHIFT &kp RIGHT_ALT &mt LEFT_CONTROL LEFT_PARENTHESIS &lt 1 LANG2 &lt 2 SPACE &lt 3 LANG1 &lt 2 BACKSPACE &lt 3 ENTER &mt RIGHT_CONTROL RIGHT_PARENTHESIS
             >;
             sensor-bindings = <&inc_dec_kp PG_UP PAGE_DOWN>;
         };
@@ -75,7 +162,7 @@
         kb_shift {
             bindings = <
 &kp LS(Q) &kp LS(W) &kp LS(E) &kp LS(R) &kp LS(T) &kp LS(Y) &kp LS(U) &kp LS(I) &kp LS(O) &kp LS(P)
-&kp LS(A) &kp LS(S) &kp LS(D) &kp LS(F) &kp LS(G) &trans &trans &kp LS(H) &kp LS(J) &kp LS(K) &kp LS(L) &kp PLUS
+&kp LS(A) &kp LS(S) &kp LS(D) &kp LS(F) &kp LS(G) &trans &trans &kp LS(H) &kp LS(J) &kp LS(K) &kp LS(L) &kp EQUAL
 &kp LS(Z) &kp LS(X) &kp LS(C) &kp LS(V) &kp LS(B) &trans &trans &kp LEFT_PARENTHESIS &kp LS(N) &kp LS(M) &kp RIGHT_PARENTHESIS &kp SEMICOLON
 &trans &trans &trans &trans &trans &trans &trans &trans &kp MINUS
             >;
@@ -85,7 +172,7 @@
             bindings = <
 &kp ESCAPE &kp NUMBER_7 &kp NUMBER_8 &kp NUMBER_9 &kp BACKSLASH &kp LS(LEFT_BRACKET) &kp LS(RIGHT_BRACKET) &kp LS(COMMA) &kp LS(DOT) &kp LS(NUMBER_2)
 &kp TAB &kp NUMBER_4 &kp NUMBER_5 &kp NUMBER_6 &kp SLASH &trans &trans &mkp MB3 &mkp MB1 &kp UP_ARROW &mkp MB2 &kp LS(NUMBER_1)
-&kp LEFT_SHIFT &kp NUMBER_1 &kp NUMBER_2 &kp NUMBER_3 &kp LS(NUMBER_8) &trans &trans &macro_placeholder 10 &kp LEFT_ARROW &kp DOWN_ARROW &kp RIGHT_ARROW &kp LS(SLASH)
+&kp LEFT_SHIFT &kp NUMBER_1 &kp NUMBER_2 &kp NUMBER_3 &kp LS(NUMBER_8) &trans &trans &macro_10 &kp LEFT_ARROW &kp DOWN_ARROW &kp RIGHT_ARROW &kp LS(SLASH)
 &trans &trans &kp KP_NUMBER_0 &trans &trans &trans &trans &trans &trans
             >;
         };
@@ -93,18 +180,18 @@
         kb_func {
             bindings = <
 &kp LS(NUMBER_5) &kp F7 &kp F8 &kp F9 &kp SQT &kp LS(NUMBER_3) &kp LS(SQT) &kp LS(NUMBER_7) &kp LS(MINUS) &macro_placeholder 15
-&kp LEFT_BRACKET &kp F4 &kp F5 &kp F6 &kb_placeholder 8 &trans &trans &macro_placeholder 6 &macro_placeholder 7 &macro_placeholder 9 &macro_placeholder 8 &kb_placeholder 3
-&kp RIGHT_BRACKET &kp F1 &kp F2 &kp F3 &kb_placeholder 9 &trans &trans &macro_placeholder 14 &macro_placeholder 0 &macro_placeholder 2 &macro_placeholder 1 &kb_placeholder 2
-&trans &kp LEFT_BRACKET &kp NUMBER_0 &trans &trans &macro_placeholder 5 &macro_placeholder 3 &macro_placeholder 4 &trans
+&kp LEFT_BRACKET &kp F4 &kp F5 &kp F6 &kb_placeholder 8 &trans &trans &macro_6 &macro_7 &macro_9 &macro_8 &kb_placeholder 3
+&kp RIGHT_BRACKET &kp F1 &kp F2 &kp F3 &kb_placeholder 9 &trans &trans &macro_14 &macro_0 &macro_2 &macro_1 &kb_placeholder 2
+&trans &kp LEFT_BRACKET &kp NUMBER_0 &trans &trans &macro_placeholder 5 &macro_4 &macro_3 &trans
             >;
         };
 
         kb_alt {
             bindings = <
 &trans &trans &trans &trans &trans &kp Y &kp U &kp E &kp R &kp T
-&trans &trans &trans &trans &trans &trans &trans &kp A &kp S &kp LG(V) &kp LG(C) &kp LG(X)
+&trans &trans &trans &trans &trans &trans &trans &kp A &kp S &kp K_PASTE &kp K_COPY &kp K_CUT
 &trans &trans &trans &trans &trans &trans &trans &kp LEFT_BRACKET &kp X &kp C &kp RIGHT_BRACKET &kp B
-&trans &trans &trans &trans &trans &trans &trans &kp SPACE &trans
+&trans &trans &trans &trans &trans &trans &kp SPACE &trans &trans
             >;
         };
 
