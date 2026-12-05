@@ -17,10 +17,14 @@
 //   5 kb_mouse  = Keyball L6 (AML / auto-mouse target)
 //   6 scroll    = stock roBa SCROLL (all transparent; ball scrolls on this layer)
 //   7 sys       = stock roBa layer_6 (Bluetooth / bootloader), verbatim
-//   8 win_base  = Windows-mode flag (v10; toggled from sys layer, all
-//                 transparent, only read by the conditional layers)
+//   8 win_base  = Windows-mode flag (v10; toggled from sys layer,
+//                 read by the conditional layers; transparent except
+//                 the two scroll-entry overrides, v10 fix)
 //   9 win_func  = Windows overlay for kb_func (conditional: 8 + 3)
 //  10 win_alt   = Windows overlay for kb_alt (conditional: 8 + 4)
+//  11 win_scroll = Windows-mode scroll layer (v10 fix; all
+//                 transparent like layer 6, in scroll-layers so the
+//                 driver reaches SCROLL above the flag layer 8)
 //
 // v2 (2026-12-05, after on-device check):
 //   - Right thumb positions 40/41 were swapped in v1; fixed in all layers
@@ -102,9 +106,10 @@
 //     (Mac) and position 4 = &tog_on 8 (Win) -- using toggle-mode
 //     "off"/"on" variants of zmk,behavior-toggle-layer, so pressing
 //     a key always lands in that mode regardless of current state.
-//     Layer 8 (win_base) is only a flag: it is fully transparent
-//     and holds no key overrides. Layer state is not persisted, so
-//     the keyboard always boots in Mac mode.
+//     Layer 8 (win_base) is mainly a flag: transparent except for
+//     the two scroll-entry overrides added by the v10 fix below.
+//     Layer state is not persisted, so the keyboard always boots
+//     in Mac mode.
 //   - Two conditional layers (zmk,conditional-layers) map the flag
 //     onto per-layer overlays: win_func (9) appears while layers 8
 //     and 3 are active, win_alt (10) while 8 and 4 are active.
@@ -139,6 +144,17 @@
 //     AML clicks are unaffected (layer 5 key resolution is
 //     ZMK-side). A fix would need a Win scroll layer above 8 plus
 //     scroll-layers / win_base overrides; see BUILD.md v10.
+//
+// v10 fix (2026-12-05, Win-mode K-hold scroll):
+//   - The known limitation above is fixed. A plain all-transparent
+//     layer win_scroll (11) is added above the conditional overlays
+//     and listed in &trackball scroll-layers (<6 11>), and win_base
+//     overrides the two scroll entries of kb_base: position 16
+//     &mo 6 -> &mo 11 and position 19 &lt 6 K -> &lt 11 K. In Win
+//     mode, holding either key makes 11 the highest active layer,
+//     so the driver picks SCROLL exactly as layer 6 does in Mac
+//     mode. Layers 0-7 are untouched, so Mac mode is unchanged;
+//     win_base is otherwise still transparent.
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
@@ -162,8 +178,11 @@
     // the ball with the scroll key held activates AML (higher layer) and
     // scroll mode is never reached (v4 fix; through v3 this was
     // automouse 6 / scroll 5 and scroll did not work on-device).
+    // Layer 11 (win_scroll, v10 fix) is the Windows-mode twin of 6:
+    // the Win flag layer 8 is always on in Win mode and would
+    // otherwise outrank 6, so Win mode enters scroll through 11.
     automouse-layer = <5>;
-    scroll-layers = <6>;
+    scroll-layers = <6 11>;
 };
 
 / {
@@ -421,14 +440,17 @@
         };
 
         // Windows-mode flag (v10). Toggled from the sys layer
-        // (&tog_off 8 / &tog_on 8 at positions 3 / 4). Fully
-        // transparent on purpose: it carries no key overrides and
-        // exists only as the if-layers input of the conditional
-        // layers below.
+        // (&tog_off 8 / &tog_on 8 at positions 3 / 4). Exists as
+        // the if-layers input of the conditional layers below.
+        // Transparent except for the two scroll entries (v10 fix):
+        // position 16 overrides kb_base's &mo 6 with &mo 11 and
+        // position 19 overrides &lt 6 K with &lt 11 K, so Win mode
+        // enters the scroll layer 11 (above this flag) instead of
+        // 6 (below it, where the driver would never pick SCROLL).
         win_base {
             bindings = <
 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
-&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &mo 11 &trans &trans &lt 11 K &trans &trans
 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
 &trans &trans &trans &trans &trans &trans &trans &trans &trans
             >;
@@ -460,6 +482,22 @@
             bindings = <
 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
 &trans &trans &trans &trans &trans &trans &trans &trans &trans &kp LC(V) &kp LC(C) &kp LC(X)
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans &trans &trans
+            >;
+        };
+
+        // Windows-mode scroll layer (v10 fix). Plain layer (not
+        // conditional): entered from win_base's overrides of the
+        // two scroll entries (&mo 11 at position 16, &lt 11 K at
+        // position 19). All transparent, exactly like the Mac-mode
+        // scroll layer 6; being listed in &trackball scroll-layers
+        // and sitting above the flag layer 8 is what makes the
+        // PMW3610 driver pick SCROLL in Win mode.
+        win_scroll {
+            bindings = <
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
 &trans &trans &trans &trans &trans &trans &trans &trans &trans
             >;
