@@ -18,11 +18,16 @@
 //   6 scroll    = stock roBa SCROLL (all transparent; ball scrolls on this layer)
 //   7 sys       = stock roBa layer_6 (Bluetooth / bootloader), verbatim
 //   8 win_base  = Windows-mode flag (v10; toggled from sys layer,
-//                 read by the conditional layers; transparent except
-//                 the two scroll-entry overrides, v10 fix)
-//   9 win_func  = Windows overlay for kb_func (conditional: 8 + 3)
-//  10 win_alt   = Windows overlay for kb_alt (conditional: 8 + 4)
-//  11 win_scroll = Windows-mode scroll layer (v10 fix; all
+//                 read by the conditional layers; holds the
+//                 scroll-entry overrides (v10 fix) and the
+//                 GUI/Ctrl swap overrides (v10 fix 3))
+//   9 win_shift = Windows overlay for kb_shift (conditional: 8 + 1)
+//  10 win_num   = Windows overlay for kb_num (conditional: 8 + 2)
+//  11 win_func  = Windows overlay for kb_func (conditional: 8 + 3)
+//  12 win_alt   = Windows overlay for kb_alt (conditional: 8 + 4)
+//  13 win_mouse = Windows overlay for kb_mouse (conditional: 8 + 5)
+//  14 win_sys   = Windows overlay for sys_layer (conditional: 8 + 7)
+//  15 win_scroll = Windows-mode scroll layer (v10 fix; all
 //                 transparent like layer 6, in scroll-layers so the
 //                 driver reaches SCROLL above the flag layer 8)
 //
@@ -155,6 +160,40 @@
 //     so the driver picks SCROLL exactly as layer 6 does in Mac
 //     mode. Layers 0-7 are untouched, so Mac mode is unchanged;
 //     win_base is otherwise still transparent.
+//
+// v10 fix 3 (2026-12-05, Win-mode GUI/Ctrl swap):
+//   - In Win mode only, the physical GUI and Ctrl keys trade
+//     places (Alt and the macro contents are untouched). The
+//     swapped keys: kb_base position 32 &mt LEFT_GUI DOT ->
+//     &mt LEFT_CONTROL DOT, position 36 &mt LEFT_CONTROL
+//     LEFT_PARENTHESIS -> &mt LEFT_GUI LEFT_PARENTHESIS,
+//     position 42 &mt RIGHT_CONTROL RIGHT_PARENTHESIS ->
+//     &mt RIGHT_GUI RIGHT_PARENTHESIS (the hold side swaps; the
+//     tap key is unchanged), and kb_mouse position 32
+//     &mt LEFT_GUI A -> &mt LEFT_CONTROL A.
+//   - The base swaps live in win_base (8), which sits above
+//     every Mac layer, so each Mac layer that puts a different
+//     key at position 32 / 36 / 42 gets a conditional overlay
+//     restoring its own key there: win_shift (9) restores
+//     RIGHT_PARENTHESIS (32) and MINUS (42), win_num (10)
+//     restores RIGHT_ARROW (32) and KP_NUMBER_0 (36), win_func
+//     (11) restores NUMBER_0 (36) (its position 32 already
+//     carries the Win Macro 1 replacement), win_alt (12)
+//     restores RIGHT_BRACKET (32), win_sys (14) restores
+//     BT_CLR_ALL (42). kb_mouse's own mod-tap is swapped in
+//     win_mouse (13). Where a Mac layer is &trans at a swapped
+//     position, the win_base swap shows through, mirroring the
+//     Mac-mode fall-through to kb_base.
+//   - The overlays are numbered in Mac-layer order, so stacked
+//     layers resolve as in Mac mode, and all sit below
+//     win_scroll, which moves from layer 11 to 15: the PMW3610
+//     driver keys off the highest active layer, so the scroll
+//     layer must outrank every overlay (with kb_mouse active,
+//     K-hold enters win_scroll while win_mouse is also on).
+//     References updated: win_func 9 -> 11, win_alt 10 -> 12,
+//     win_scroll 11 -> 15 (win_base &mo 15 / &lt 15 K,
+//     scroll-layers <6 15>). Layers 0-7 are untouched, so Mac
+//     mode is unchanged.
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
@@ -177,12 +216,12 @@
     // the ball with the scroll key held activates AML (higher layer) and
     // scroll mode is never reached (v4 fix; through v3 this was
     // automouse 6 / scroll 5 and scroll did not work on-device).
-    // Layer 11 (win_scroll, v10 fix) is the Windows-mode twin of 6:
+    // Layer 15 (win_scroll, v10 fix) is the Windows-mode twin of 6:
     // the Win flag layer 8 is always on in Win mode and would
-    // otherwise outrank 6, so Win mode enters scroll through 11.
+    // otherwise outrank 6, so Win mode enters scroll through 15.
 
     automouse-layer = <5>;
-    scroll-layers = <6 11>;
+    scroll-layers = <6 15>;
 };
 
 / {
@@ -645,18 +684,62 @@
         // Windows-mode flag (v10). Toggled from the sys layer
         // (&tog_off 8 / &tog_on 8 at positions 3 / 4). Exists as
         // the if-layers input of the conditional layers below.
-        // Transparent except for the two scroll entries (v10 fix):
-        // position 16 overrides kb_base's &mo 6 with &mo 11 and
-        // position 19 overrides &lt 6 K with &lt 11 K, so Win mode
-        // enters the scroll layer 11 (above this flag) instead of
-        // 6 (below it, where the driver would never pick SCROLL).
+        // Non-transparent entries:
+        // - Scroll entries (v10 fix): position 16 overrides
+        //   kb_base's &mo 6 with &mo 15 and position 19 overrides
+        //   &lt 6 K with &lt 15 K, so Win mode enters the scroll
+        //   layer 15 (above this flag) instead of 6 (below it,
+        //   where the driver would never pick SCROLL).
+        // - GUI/Ctrl swap (v10 fix 3): position 32 = &mt
+        //   LEFT_CONTROL DOT (kb_base: &mt LEFT_GUI DOT),
+        //   position 36 = &mt LEFT_GUI LEFT_PARENTHESIS (kb_base:
+        //   &mt LEFT_CONTROL LEFT_PARENTHESIS), position 42 =
+        //   &mt RIGHT_GUI RIGHT_PARENTHESIS (kb_base: &mt
+        //   RIGHT_CONTROL RIGHT_PARENTHESIS). Mac layers that put
+        //   a different key at these positions restore it in
+        //   their conditional overlays (win_shift / win_num /
+        //   win_func / win_alt / win_mouse / win_sys).
 
         win_base {
             bindings = <
 &trans  &trans  &trans  &trans  &trans                      &trans  &trans  &trans    &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans      &mo 11  &trans  &trans  &lt 11 K  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans    &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans                            &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &mo 15  &trans  &trans  &lt 15 K  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans    &mt LEFT_CONTROL DOT  &trans
+&trans  &trans  &mt LEFT_GUI LEFT_PARENTHESIS  &trans  &trans  &trans      &trans  &trans                            &mt RIGHT_GUI RIGHT_PARENTHESIS
+            >;
+        };
+
+        // Windows overlay for kb_shift (v10 fix 3). Active only
+        // while the win_base flag (8) and kb_shift (1) are both on.
+        // Restores the kb_shift keys that the win_base modifier
+        // swap (layer 8) would otherwise shadow at the swapped
+        // positions: 32 = RIGHT_PARENTHESIS, 42 = MINUS. Position
+        // 36 is &trans in kb_shift, so the swapped base mod-tap
+        // shows through, exactly as the unswapped one does in
+        // Mac mode.
+
+        win_shift {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp RIGHT_PARENTHESIS  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp MINUS
+            >;
+        };
+
+        // Windows overlay for kb_num (v10 fix 3). Active only
+        // while the win_base flag (8) and kb_num (2) are both on.
+        // Restores the kb_num keys shadowed by the win_base
+        // modifier swap: 32 = RIGHT_ARROW, 36 = KP_NUMBER_0.
+        // Position 42 is &trans in kb_num, so the swapped base
+        // mod-tap shows through, as in Mac mode.
+
+        win_num {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp RIGHT_ARROW  &trans
+&trans  &trans  &kp KP_NUMBER_0  &trans  &trans  &trans  &trans  &trans  &trans
             >;
         };
 
@@ -666,14 +749,16 @@
         // on Windows are non-transparent: 29 = Macro 14 ->
         // Ctrl+Shift+P, 30 = Macro 0 -> Home, 31 = Macro 2 ->
         // Ctrl+Home, 32 = Macro 1 -> End, 40 = Macro 3 ->
-        // Win+Shift+S, 41 = Macro 4 -> Win+Shift+S.
+        // Win+Shift+S, 41 = Macro 4 -> Win+Shift+S. Position 36
+        // additionally restores kb_func's NUMBER_0 against the
+        // win_base GUI/Ctrl swap (v10 fix 3).
 
         win_func {
             bindings = <
 &trans  &trans  &trans  &trans  &trans                            &trans         &trans    &trans        &trans   &trans
 &trans  &trans  &trans  &trans  &trans  &trans      &trans        &trans         &trans    &trans        &trans   &trans
 &trans  &trans  &trans  &trans  &trans  &trans      &trans        &macro_win_14  &kp HOME  &macro_win_2  &kp END  &trans
-&trans  &trans  &trans  &trans  &trans  &trans      &macro_win_3  &macro_win_4                                    &trans
+&trans  &trans  &kp NUMBER_0  &trans  &trans  &trans      &macro_win_3  &macro_win_4                                    &trans
             >;
         };
 
@@ -682,24 +767,60 @@
         // layer below). Only the Paste / Copy / Cut positions are
         // non-transparent: 19 -> Ctrl+V, 20 -> Ctrl+C, 21 -> Ctrl+X
         // (the K_PASTE / K_COPY / K_CUT usages are app-dependent on
-        // Windows).
+        // Windows). Position 32 additionally restores kb_alt's
+        // RIGHT_BRACKET against the win_base GUI/Ctrl swap
+        // (v10 fix 3).
 
         win_alt {
             bindings = <
 &trans  &trans  &trans  &trans  &trans                      &trans  &trans  &trans     &trans     &trans
 &trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &kp LC(V)  &kp LC(C)  &kp LC(X)
-&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans     &trans     &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans     &kp RIGHT_BRACKET     &trans
 &trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans                                &trans
+            >;
+        };
+
+        // Windows overlay for kb_mouse (v10 fix 3). Active only
+        // while the win_base flag (8) and kb_mouse (5) are both
+        // on. kb_mouse has its own GUI mod-tap at position 32
+        // (&mt LEFT_GUI A), whose tap key differs from kb_base's
+        // (&mt LEFT_GUI DOT), so the swap cannot live in win_base:
+        // here it becomes &mt LEFT_CONTROL A (hold = Ctrl, the
+        // swapped modifier; tap = A, unchanged).
+
+        win_mouse {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &mt LEFT_CONTROL A  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+        };
+
+        // Windows overlay for sys_layer (v10 fix 3). Active only
+        // while the win_base flag (8) and sys_layer (7) are both
+        // on. Restores position 42 = &bt BT_CLR_ALL, which the
+        // win_base modifier swap would otherwise shadow.
+        // Positions 32 / 36 are &trans in sys_layer, so the
+        // swapped base mod-taps show through, as in Mac mode.
+
+        win_sys {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &bt BT_CLR_ALL
             >;
         };
 
         // Windows-mode scroll layer (v10 fix). Plain layer (not
         // conditional): entered from win_base's overrides of the
-        // two scroll entries (&mo 11 at position 16, &lt 11 K at
+        // two scroll entries (&mo 15 at position 16, &lt 15 K at
         // position 19). All transparent, exactly like the Mac-mode
         // scroll layer 6; being listed in &trackball scroll-layers
-        // and sitting above the flag layer 8 is what makes the
-        // PMW3610 driver pick SCROLL in Win mode.
+        // and sitting above the flag layer 8 and every conditional
+        // overlay is what makes the PMW3610 driver pick SCROLL in
+        // Win mode.
 
         win_scroll {
             bindings = <
@@ -711,21 +832,42 @@
         };
     };
 
-    // Windows-mode overlays (v10). win_func (9) and win_alt (10)
-    // are driven only by these conditions; per the ZMK docs a
-    // then-layer must not be toggled by any other behavior.
+    // Windows-mode overlays (v10; win_shift / win_num / win_mouse /
+    // win_sys added by v10 fix 3). All of them are driven only by
+    // these conditions; per the ZMK docs a then-layer must not be
+    // toggled by any other behavior.
 
     conditional_layers {
         compatible = "zmk,conditional-layers";
 
+        win_shift_cond {
+            if-layers = <8 1>;
+            then-layer = <9>;
+        };
+
+        win_num_cond {
+            if-layers = <8 2>;
+            then-layer = <10>;
+        };
+
         win_func_cond {
             if-layers = <8 3>;
-            then-layer = <9>;
+            then-layer = <11>;
         };
 
         win_alt_cond {
             if-layers = <8 4>;
-            then-layer = <10>;
+            then-layer = <12>;
+        };
+
+        win_mouse_cond {
+            if-layers = <8 5>;
+            then-layer = <13>;
+        };
+
+        win_sys_cond {
+            if-layers = <8 7>;
+            then-layer = <14>;
         };
     };
 };
