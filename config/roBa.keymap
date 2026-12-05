@@ -17,6 +17,10 @@
 //   5 kb_mouse  = Keyball L6 (AML / auto-mouse target)
 //   6 scroll    = stock roBa SCROLL (all transparent; ball scrolls on this layer)
 //   7 sys       = stock roBa layer_6 (Bluetooth / bootloader), verbatim
+//   8 win_base  = Windows-mode flag (v10; toggled from sys layer, all
+//                 transparent, only read by the conditional layers)
+//   9 win_func  = Windows overlay for kb_func (conditional: 8 + 3)
+//  10 win_alt   = Windows overlay for kb_alt (conditional: 8 + 4)
 //
 // v2 (2026-12-05, after on-device check):
 //   - Right thumb positions 40/41 were swapped in v1; fixed in all layers
@@ -90,6 +94,51 @@
 //     downside, and drag (press and hold) works exactly like a
 //     plain &mkp. The macro_lclk_exit / macro_rclk_exit /
 //     macro_mclk_exit behavior definitions are removed as unused.
+//
+// v10 (2026-12-05):
+//   - Windows mode added (design: WIN_MODE.md). ZMK cannot detect
+//     the host OS, so switching is manual: the sys layer (7) gains
+//     two dedicated keys next to BT_SEL -- position 3 = &tog_off 8
+//     (Mac) and position 4 = &tog_on 8 (Win) -- using toggle-mode
+//     "off"/"on" variants of zmk,behavior-toggle-layer, so pressing
+//     a key always lands in that mode regardless of current state.
+//     Layer 8 (win_base) is only a flag: it is fully transparent
+//     and holds no key overrides. Layer state is not persisted, so
+//     the keyboard always boots in Mac mode.
+//   - Two conditional layers (zmk,conditional-layers) map the flag
+//     onto per-layer overlays: win_func (9) appears while layers 8
+//     and 3 are active, win_alt (10) while 8 and 4 are active.
+//     Plain always-on overlays would shadow the same positions on
+//     unrelated layers (e.g. position 30 is Macro 0 on kb_func but
+//     left click on kb_mouse); the conditional form only appears
+//     together with its target layer. Layers 0-7 are unchanged, so
+//     every existing &lt / &mo reference and the &trackball layer
+//     numbers stay as they are.
+//   - win_func replaces six macros: Macro 0 -> Home, Macro 1 ->
+//     End, Macro 2 -> Ctrl+Home (macro_win_2), Macro 3 and 4 ->
+//     Win+Shift+S (macro_win_3 / macro_win_4), Macro 14 ->
+//     Ctrl+Shift+P (macro_win_14). The other macros (6, 7, 8, 9,
+//     10) send the same keys on both OSes and fall through &trans.
+//   - win_alt replaces K_PASTE / K_COPY / K_CUT (HID consumer-style
+//     usages that Windows apps mostly ignore) with Ctrl+V / C / X.
+//   - Click behavior is design option A: plain &mkp on kb_mouse in
+//     both modes (no exit macro, no win_mouse layer).
+//   - LANG1 / LANG2 thumbs are unchanged: per Microsoft's spec
+//     LANG1 = ImeOn and LANG2 = ImeOff, the same meanings as the
+//     Mac kana / eisu keys.
+//   - Known limitation (driver, verified against pmw3610.c): the
+//     PMW3610 driver picks the input mode from the single highest
+//     active layer (MOVE unless it equals a scroll/snipe/ball-action
+//     layer). The conditional overlays are harmless there -- 9/10
+//     are highest only while kb_func / kb_alt are active, where
+//     MOVE is correct, exactly as in Mac mode. But the persistent
+//     flag layer 8 outranks the scroll layer (6), so while Win
+//     mode is on, holding K and moving the ball yields MOVE, not
+//     SCROLL: K-hold scroll does not engage in Win mode. The
+//     encoder wheel (&inc_dec_msc on kb_base) still scrolls, and
+//     AML clicks are unaffected (layer 5 key resolution is
+//     ZMK-side). A fix would need a Win scroll layer above 8 plus
+//     scroll-layers / win_base overrides; see BUILD.md v10.
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
@@ -199,6 +248,44 @@
             bindings = <&macro_press &kp RIGHT_GUI>, <&macro_press &kp LEFT_SHIFT>, <&macro_press &kp LEFT_CONTROL>, <&macro_tap &kp P>, <&macro_release &kp LEFT_CONTROL>, <&macro_release &kp LEFT_SHIFT>, <&macro_release &kp RIGHT_GUI>;
             label = "MACRO_14";
         };
+        // Windows-mode replacement macros (v10), used only by the
+        // win_func overlay (layer 9). Numbering follows the Mac macro
+        // each one replaces.
+        // Win Macro 2: Ctrl+Home (document top; Mac Macro 2 is Cmd+Up)
+        macro_win_2: macro_win_2 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_CONTROL>, <&macro_tap &kp HOME>, <&macro_release &kp LEFT_CONTROL>;
+            label = "MACRO_WIN_2";
+        };
+        // Win Macro 3: Win+Shift+S (Snipping Tool region capture;
+        // replaces Mac Macro 3, whose use is environment-specific)
+        macro_win_3: macro_win_3 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_GUI>, <&macro_press &kp LEFT_SHIFT>, <&macro_tap &kp S>, <&macro_release &kp LEFT_SHIFT>, <&macro_release &kp LEFT_GUI>;
+            label = "MACRO_WIN_3";
+        };
+        // Win Macro 4: Win+Shift+S (same as Win Macro 3; Mac Macro 4
+        // is the clipboard region screenshot, which Win+Shift+S also
+        // delivers to the clipboard). Kept as a separate definition
+        // so the two can diverge later.
+        macro_win_4: macro_win_4 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_GUI>, <&macro_press &kp LEFT_SHIFT>, <&macro_tap &kp S>, <&macro_release &kp LEFT_SHIFT>, <&macro_release &kp LEFT_GUI>;
+            label = "MACRO_WIN_4";
+        };
+        // Win Macro 14: Ctrl+Shift+P (command palette; Mac Macro 14
+        // is RightGui+Shift+Ctrl+P, whose modifier order does not
+        // register on Windows, and RightGui is the Windows key
+        // itself there)
+        macro_win_14: macro_win_14 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp LEFT_CONTROL>, <&macro_press &kp LEFT_SHIFT>, <&macro_tap &kp P>, <&macro_release &kp LEFT_SHIFT>, <&macro_release &kp LEFT_CONTROL>;
+            label = "MACRO_WIN_14";
+        };
         // Placeholder for macros that are EMPTY on the device
         // (Macro 5, 11, 12, 13, 15 -- measured empty in the VIA dump).
         // The parameter is only an ID label matching the cheat sheet's
@@ -229,6 +316,22 @@
     };
 
     behaviors {
+        // Windows-mode switch (v10). toggle-mode makes each key
+        // one-way: &tog_on always enables the layer and &tog_off
+        // always disables it, unlike the stock &tog which flips.
+        // Used on the sys layer for the win_base flag (layer 8).
+        tog_on: tog_on {
+            compatible = "zmk,behavior-toggle-layer";
+            #binding-cells = <1>;
+            toggle-mode = "on";
+            label = "TOG_ON";
+        };
+        tog_off: tog_off {
+            compatible = "zmk,behavior-toggle-layer";
+            #binding-cells = <1>;
+            toggle-mode = "off";
+            label = "TOG_OFF";
+        };
         // Mouse-wheel counterpart of the stock &inc_dec_kp (v8).
         // ZMK v0.3 predefines only &inc_dec_kp / &inc_dec_cp for
         // sensor rotation, so define the same sensor-rotate-var
@@ -310,11 +413,71 @@
 
         sys_layer {
             bindings = <
-&trans &trans &trans &trans &trans &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4
+&trans &trans &trans &tog_off 8 &tog_on 8 &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4
 &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
 &trans &kp NUMBER_1 &kp NUMBER_2 &kp NUMBER_3 &trans &trans &bootloader &trans &trans &trans &trans &bt BT_CLR
 &trans &trans &trans &trans &trans &trans &trans &trans &bt BT_CLR_ALL
             >;
+        };
+
+        // Windows-mode flag (v10). Toggled from the sys layer
+        // (&tog_off 8 / &tog_on 8 at positions 3 / 4). Fully
+        // transparent on purpose: it carries no key overrides and
+        // exists only as the if-layers input of the conditional
+        // layers below.
+        win_base {
+            bindings = <
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans &trans &trans
+            >;
+        };
+
+        // Windows overlay for kb_func (v10). Active only while the
+        // win_base flag (8) and kb_func (3) are both on (conditional
+        // layer below). Only the six positions whose macros differ
+        // on Windows are non-transparent: 29 = Macro 14 ->
+        // Ctrl+Shift+P, 30 = Macro 0 -> Home, 31 = Macro 2 ->
+        // Ctrl+Home, 32 = Macro 1 -> End, 40 = Macro 3 ->
+        // Win+Shift+S, 41 = Macro 4 -> Win+Shift+S.
+        win_func {
+            bindings = <
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans &macro_win_14 &kp HOME &macro_win_2 &kp END &trans
+&trans &trans &trans &trans &trans &trans &macro_win_3 &macro_win_4 &trans
+            >;
+        };
+
+        // Windows overlay for kb_alt (v10). Active only while the
+        // win_base flag (8) and kb_alt (4) are both on (conditional
+        // layer below). Only the Paste / Copy / Cut positions are
+        // non-transparent: 19 -> Ctrl+V, 20 -> Ctrl+C, 21 -> Ctrl+X
+        // (the K_PASTE / K_COPY / K_CUT usages are app-dependent on
+        // Windows).
+        win_alt {
+            bindings = <
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &kp LC(V) &kp LC(C) &kp LC(X)
+&trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans &trans &trans &trans
+            >;
+        };
+    };
+
+    // Windows-mode overlays (v10). win_func (9) and win_alt (10)
+    // are driven only by these conditions; per the ZMK docs a
+    // then-layer must not be toggled by any other behavior.
+    conditional_layers {
+        compatible = "zmk,conditional-layers";
+        win_func_cond {
+            if-layers = <8 3>;
+            then-layer = <9>;
+        };
+        win_alt_cond {
+            if-layers = <8 4>;
+            then-layer = <10>;
         };
     };
 };
