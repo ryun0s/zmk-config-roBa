@@ -72,8 +72,11 @@
 //   - kb_base rotary encoder: sensor-bindings changed from
 //     <&inc_dec_kp PG_UP PAGE_DOWN> to <&inc_dec_msc SCRL_UP
 //     SCRL_DOWN>, so the encoder now sends mouse wheel scroll
-//     instead of Page Up / Page Down keys. Other layers have no
-//     sensor-bindings and are unchanged.
+//     instead of Page Up / Page Down keys. ZMK v0.3 does not
+//     predefine &inc_dec_msc, so an equivalent sensor-rotate-var
+//     behavior wrapping &msc is defined in the behaviors block
+//     below. Other layers have no sensor-bindings and are
+//     unchanged.
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
@@ -237,6 +240,19 @@
             #binding-cells = <1>;
             bindings = <&kp MACRO_PLACEHOLDER>;
             label = "USER_PLACEHOLDER";
+        };
+    };
+
+    behaviors {
+        // Mouse-wheel counterpart of the stock &inc_dec_kp (v8).
+        // ZMK v0.3 predefines only &inc_dec_kp / &inc_dec_cp for
+        // sensor rotation, so define the same sensor-rotate-var
+        // shape wrapping &msc. Used by kb_base's sensor-bindings as
+        // <&inc_dec_msc SCRL_UP SCRL_DOWN>.
+        inc_dec_msc: inc_dec_msc {
+            compatible = "zmk,behavior-sensor-rotate-var";
+            #sensor-binding-cells = <2>;
+            bindings = <&msc>, <&msc>;
         };
     };
 
