@@ -194,6 +194,25 @@
 //     win_scroll 11 -> 15 (win_base &mo 15 / &lt 15 K,
 //     scroll-layers <6 15>). Layers 0-7 are untouched, so Mac
 //     mode is unchanged.
+//
+// v10 fix 5 (2026-12-06, Win-mode position 19 shadowed by the
+// scroll entry):
+//   - The win_base scroll-entry override at position 19
+//     (&lt 15 K) sits above every Mac layer, so in Win mode it
+//     shadowed the position-19 keys of kb_shift / kb_num /
+//     kb_func: with the number layer open, the K position
+//     emitted K instead of UP_ARROW. The conditional overlays
+//     now restore their Mac-layer keys at position 19:
+//     win_shift (9) = &kp LS(K), win_num (10) = &kp UP_ARROW,
+//     win_func (11) = &macro_9 (Macro 9 is identical on both
+//     OSes, so it is restored as-is, not replaced). win_alt
+//     already restored position 19 (&kp LC(V)) and kb_mouse
+//     is &trans there, so win_mouse needs no entry: the
+//     scroll trigger shows through in both modes. Position 16
+//     needs no restore anywhere: kb_shift / kb_num / kb_func
+//     are all &trans there, so win_base's &mo 15 shows
+//     through exactly as kb_base's &mo 6 does in Mac mode.
+//     Layers 0-7 are untouched, so Mac mode is unchanged.
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
@@ -717,12 +736,16 @@
         // positions: 32 = RIGHT_PARENTHESIS, 42 = MINUS. Position
         // 36 is &trans in kb_shift, so the swapped base mod-tap
         // shows through, exactly as the unswapped one does in
-        // Mac mode.
+        // Mac mode. Position 19 additionally restores kb_shift's
+        // LS(K) against the win_base scroll entry (&lt 15 K),
+        // which would otherwise shadow it (v10 fix 5). Position
+        // 16 is &trans in kb_shift, so the win_base &mo 15 shows
+        // through there, mirroring Mac mode's &mo 6.
 
         win_shift {
             bindings = <
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(K)  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp RIGHT_PARENTHESIS  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp MINUS
             >;
@@ -733,12 +756,17 @@
         // Restores the kb_num keys shadowed by the win_base
         // modifier swap: 32 = RIGHT_ARROW, 36 = KP_NUMBER_0.
         // Position 42 is &trans in kb_num, so the swapped base
-        // mod-tap shows through, as in Mac mode.
+        // mod-tap shows through, as in Mac mode. Position 19
+        // additionally restores kb_num's UP_ARROW against the
+        // win_base scroll entry (&lt 15 K), which would
+        // otherwise shadow it and emit K (v10 fix 5). Position
+        // 16 is &trans in kb_num, so the win_base &mo 15 shows
+        // through there, mirroring Mac mode's &mo 6.
 
         win_num {
             bindings = <
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp UP_ARROW  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp RIGHT_ARROW  &trans
 &trans  &trans  &kp KP_NUMBER_0  &trans  &trans  &trans  &trans  &trans  &trans
             >;
@@ -752,12 +780,18 @@
         // Ctrl+Home, 32 = Macro 1 -> End, 40 = Macro 3 ->
         // Win+Shift+S, 41 = Macro 4 -> Win+Shift+S. Position 36
         // additionally restores kb_func's NUMBER_0 against the
-        // win_base GUI/Ctrl swap (v10 fix 3).
+        // win_base GUI/Ctrl swap (v10 fix 3). Position 19
+        // additionally restores kb_func's Macro 9 (identical on
+        // Windows, not one of the six differing macros) against
+        // the win_base scroll entry (&lt 15 K), which would
+        // otherwise shadow it (v10 fix 5). Position 16 is &trans
+        // in kb_func, so the win_base &mo 15 shows through
+        // there, mirroring Mac mode's &mo 6.
 
         win_func {
             bindings = <
 &trans  &trans  &trans  &trans  &trans                            &trans         &trans    &trans        &trans   &trans
-&trans  &trans  &trans  &trans  &trans  &trans      &trans        &trans         &trans    &trans        &trans   &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &macro_9  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans      &trans        &macro_win_14  &kp HOME  &macro_win_2  &kp END  &trans
 &trans  &trans  &kp NUMBER_0  &trans  &trans  &trans      &macro_win_3  &macro_win_4                                    &trans
             >;
