@@ -224,6 +224,38 @@
 //     inherited from the original Keyball39 map. Position 36
 //     is now &kp NUMBER_0 in both layers. On Mac the key
 //     shows "0" either way; only the keycode changes.
+//
+// v10 fix 7 (2026-12-06, stacked-layer shadowing in Win mode):
+//   - A full mechanical audit (all 128 subsets of the
+//     momentary layers x 43 positions, Mac vs Win effective
+//     bindings) found 7 unintended differences, all in
+//     stacked-layer cases: a Win overlay sits above every
+//     Mac layer, so when two Mac layers are stacked, the
+//     overlay belonging to the LOWER Mac layer shadowed
+//     keys of the HIGHER one.
+//   - kb_alt + kb_mouse (AML): win_alt's Ctrl+C at position
+//     20 shadowed kb_mouse's right click. kb_func + kb_mouse:
+//     win_func's Home / Ctrl+Shift+P at positions 30 / 29
+//     shadowed kb_mouse's left click / X. Fix: win_mouse now
+//     mirrors kb_mouse's own values at positions 20
+//     (&mkp MB2), 29 (&kp X) and 30 (&mkp MB1). win_mouse is
+//     above win_alt / win_func, and where kb_mouse is the
+//     top Mac layer its values are the Mac-mode result
+//     anyway, so nothing changes unless a lower overlay
+//     would have shadowed them.
+//   - kb_func + kb_alt: win_func's replacements at
+//     positions 29 / 30 / 31 / 41 shadowed kb_alt's
+//     LEFT_BRACKET / X / C / SPACE. Fix: win_alt now
+//     mirrors kb_alt's own values at those four positions.
+//     Same reasoning: with kb_alt on top they are the
+//     Mac-mode result either way.
+//   - No layers were added and no layer numbers changed,
+//     so the PMW3610 driver's highest-layer mode pick and
+//     the scroll-layers list (<6 15>) are unaffected; the
+//     scroll layer 15 still outranks every overlay. The
+//     audit was re-run after the fix: unintended
+//     differences are zero. Layers 0-7 are untouched, so
+//     Mac mode is unchanged.
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
@@ -816,14 +848,18 @@
         // (the K_PASTE / K_COPY / K_CUT usages are app-dependent on
         // Windows). Position 32 additionally restores kb_alt's
         // RIGHT_BRACKET against the win_base GUI/Ctrl swap
-        // (v10 fix 3).
+        // (v10 fix 3). Positions 29 / 30 / 31 / 41 mirror kb_alt's
+        // own LEFT_BRACKET / X / C / SPACE so that, with kb_func
+        // stacked under kb_alt, win_func's replacements cannot
+        // shadow them (v10 fix 7); with kb_alt alone they resolve
+        // to the same keys through kb_alt itself.
 
         win_alt {
             bindings = <
 &trans  &trans  &trans  &trans  &trans                      &trans  &trans  &trans     &trans     &trans
 &trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &kp LC(V)  &kp LC(C)  &kp LC(X)
-&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans     &kp RIGHT_BRACKET     &trans
-&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans                                &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &kp LEFT_BRACKET  &kp X  &kp C     &kp RIGHT_BRACKET     &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &kp SPACE                            &trans
             >;
         };
 
@@ -833,13 +869,19 @@
         // (&mt LEFT_GUI A), whose tap key differs from kb_base's
         // (&mt LEFT_GUI DOT), so the swap cannot live in win_base:
         // here it becomes &mt LEFT_CONTROL A (hold = Ctrl, the
-        // swapped modifier; tap = A, unchanged).
+        // swapped modifier; tap = A, unchanged). Positions 20 /
+        // 29 / 30 mirror kb_mouse's own &mkp MB2 / &kp X /
+        // &mkp MB1 so that, with kb_alt or kb_func stacked
+        // under kb_mouse, win_alt's Ctrl+C and win_func's
+        // Home / Ctrl+Shift+P cannot shadow the clicks
+        // (v10 fix 7); with kb_mouse alone they resolve to the
+        // same keys through kb_mouse itself.
 
         win_mouse {
             bindings = <
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &mt LEFT_CONTROL A  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &mkp MB2  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp X   &mkp MB1  &trans  &mt LEFT_CONTROL A  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
             >;
         };
