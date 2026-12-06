@@ -256,6 +256,45 @@
 //     audit was re-run after the fix: unintended
 //     differences are zero. Layers 0-7 are untouched, so
 //     Mac mode is unchanged.
+//
+// v10 fix 8 (2026-12-06, Win mode assumes a Japanese JIS
+// host layout):
+//   - The keycodes in this map are US-layout based, and
+//     the user's Mac reads them as US, but their Windows
+//     PC reads the same HID usages as JIS. Under JIS
+//     interpretation several symbols shift or vanish:
+//     ")" (LS(NUMBER_0)) types nothing, "\" (BACKSLASH)
+//     types "]", "(" types ")", "@" types a quote, ":"
+//     types "+", "=" types "^", "[" types "@", "_" types
+//     "=", and so on. A full audit (every symbol binding
+//     in every layer, US glyph vs JIS glyph) found 21
+//     affected bindings in layers 0-5.
+//   - Fix: the Win overlays now carry, per position, the
+//     keycode that produces the intended glyph under JIS:
+//     ) = LS(NUMBER_9), ( = LS(NUMBER_8), * = LS(SQT),
+//     & = LS(NUMBER_6), @ = LEFT_BRACKET, " = LS(NUMBER_2),
+//     ' = LS(NUMBER_7), : = SQT, = = LS(MINUS),
+//     _ = LS(INT1), [ = RIGHT_BRACKET, { = LS(RIGHT_BRACKET),
+//     ] = BACKSLASH, } = LS(BACKSLASH), \ = INT1 (the JIS
+//     "ro" key; INT3 would give the yen sign, not a
+//     backslash). Mod-tap / layer-tap entries keep their
+//     hold side and only swap the tap keycode. Layers 0-7
+//     are untouched, so Mac mode is unchanged.
+//   - As in fix 7, every new overlay entry also needs its
+//     stacked-layer restores: a JIS entry in a lower
+//     overlay must not shadow a higher Mac layer's key, so
+//     win_num / win_func / win_alt / win_sys restore the
+//     values that sit above their new entries (letters of
+//     kb_alt, Macro 10, the placeholders, SEMICOLON, the
+//     sys layer's &tog_on 8 / BT_SEL / &bootloader /
+//     BT_CLR at positions 4-9 / 28 / 33).
+//   - The mechanical audit was re-run with glyph-based
+//     expectations (Mac binding read as US vs Win binding
+//     read as JIS must yield the same character): all 128
+//     layer subsets x 43 positions pass with zero
+//     unintended differences, and the previously intended
+//     differences (macro swaps, copy swaps, GUI/Ctrl
+//     swap, scroll entries 6 -> 15) are unchanged.
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
@@ -762,13 +801,21 @@
         //   a different key at these positions restore it in
         //   their conditional overlays (win_shift / win_num /
         //   win_func / win_alt / win_mouse / win_sys).
+        // - JIS symbol correction (v10 fix 8): position 28 =
+        //   &kp SQT (kb_base COLON types "+" under JIS),
+        //   position 33 = &lt 4 LS(MINUS) (tap only; the
+        //   kb_base &lt 4 EQUAL tap types "^" under JIS),
+        //   and the mod-tap taps at 36 / 42 become
+        //   LS(NUMBER_8) / LS(NUMBER_9) (JIS "(" / ")").
+        //   Mac layers that put a different key at 28 / 33
+        //   restore it in their overlays, as with the swap.
 
         win_base {
             bindings = <
 &trans  &trans  &trans  &trans  &trans                      &trans  &trans  &trans    &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans      &mo 15  &trans  &trans  &lt 15 K  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans    &mt LEFT_CONTROL DOT  &trans
-&trans  &trans  &mt LEFT_GUI LEFT_PARENTHESIS  &trans  &trans  &trans      &trans  &trans                            &mt RIGHT_GUI RIGHT_PARENTHESIS
+&trans  &trans  &trans  &trans  &trans  &trans      &kp SQT  &trans  &trans  &trans    &mt LEFT_CONTROL DOT  &lt 4 LS(MINUS)
+&trans  &trans  &mt LEFT_GUI LS(NUMBER_8)  &trans  &trans  &trans      &trans  &trans                            &mt RIGHT_GUI LS(NUMBER_9)
             >;
         };
 
@@ -784,12 +831,20 @@
         // which would otherwise shadow it (v10 fix 5). Position
         // 16 is &trans in kb_shift, so the win_base &mo 15 shows
         // through there, mirroring Mac mode's &mo 6.
+        // JIS correction (v10 fix 8): position 21 = LS(MINUS)
+        // for kb_shift's EQUAL ("=" types "^" under JIS),
+        // position 29 = LS(NUMBER_8) for LEFT_PARENTHESIS,
+        // position 32 = LS(NUMBER_9) for RIGHT_PARENTHESIS
+        // (was the fix 3 restore &kp RIGHT_PARENTHESIS, which
+        // types nothing under JIS), and position 33 restores
+        // kb_shift's SEMICOLON against the win_base JIS entry
+        // at 33 (&lt 4 LS(MINUS)).
 
         win_shift {
             bindings = <
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(K)  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp RIGHT_PARENTHESIS  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(K)  &trans  &kp LS(MINUS)
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(NUMBER_8)  &trans  &trans  &kp LS(NUMBER_9)  &kp SEMICOLON
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp MINUS
             >;
         };
@@ -806,12 +861,20 @@
         // otherwise shadow it and emit K (v10 fix 5). Position
         // 16 is &trans in kb_num, so the win_base &mo 15 shows
         // through there, mirroring Mac mode's &mo 6.
+        // JIS correction (v10 fix 8): position 4 = INT1 for
+        // kb_num's BACKSLASH ("\" types "]" under JIS),
+        // 5 = LS(RIGHT_BRACKET) for "{", 6 = LS(BACKSLASH)
+        // for "}", 9 = LEFT_BRACKET for "@", 26 = LS(SQT)
+        // for "*". Positions 21 / 29 / 33 restore kb_num's
+        // LS(NUMBER_1) / Macro 10 / LS(SLASH) against the
+        // new entries in win_shift (21 / 29) and win_base
+        // (33).
 
         win_num {
             bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp UP_ARROW  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp RIGHT_ARROW  &trans
+&trans  &trans  &trans  &trans  &kp INT1  &kp LS(RIGHT_BRACKET)  &kp LS(BACKSLASH)  &trans  &trans  &kp LEFT_BRACKET
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp UP_ARROW  &trans  &kp LS(NUMBER_1)
+&trans  &trans  &trans  &trans  &kp LS(SQT)  &trans  &trans  &macro_10  &trans  &trans  &kp RIGHT_ARROW  &kp LS(SLASH)
 &trans  &trans  &kp NUMBER_0  &trans  &trans  &trans  &trans  &trans  &trans
             >;
         };
@@ -831,13 +894,24 @@
         // otherwise shadow it (v10 fix 5). Position 16 is &trans
         // in kb_func, so the win_base &mo 15 shows through
         // there, mirroring Mac mode's &mo 6.
+        // JIS correction (v10 fix 8): position 4 =
+        // LS(NUMBER_7) for kb_func's SQT ("'" types ":"
+        // under JIS), 6 = LS(NUMBER_2) for the double
+        // quote, 7 = LS(NUMBER_6) for "&", 8 = LS(INT1) for
+        // "_", 10 / 35 = RIGHT_BRACKET for "[", 22 =
+        // BACKSLASH for "]". Positions 5 / 9 / 21 / 26 / 33
+        // restore kb_func's LS(NUMBER_3) / Macro 15
+        // placeholder / Kb 3 placeholder / Kb 9 placeholder
+        // / Kb 2 placeholder against the new entries in
+        // win_num (5 / 9 / 26), win_shift (21) and win_base
+        // (33).
 
         win_func {
             bindings = <
-&trans  &trans  &trans  &trans  &trans                            &trans         &trans    &trans        &trans   &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &macro_9  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans      &trans        &macro_win_14  &kp HOME  &macro_win_2  &kp END  &trans
-&trans  &trans  &kp NUMBER_0  &trans  &trans  &trans      &macro_win_3  &macro_win_4                                    &trans
+&trans  &trans  &trans  &trans  &kp LS(NUMBER_7)                    &kp LS(NUMBER_3)  &kp LS(NUMBER_2)  &kp LS(NUMBER_6)  &kp LS(INT1)  &macro_placeholder 15
+&kp RIGHT_BRACKET  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &macro_9  &trans  &kb_placeholder 3
+&kp BACKSLASH  &trans  &trans  &trans  &kb_placeholder 9  &trans      &trans        &macro_win_14  &kp HOME  &macro_win_2  &kp END  &kb_placeholder 2
+&trans  &kp RIGHT_BRACKET  &kp NUMBER_0  &trans  &trans  &trans      &macro_win_3  &macro_win_4                                    &trans
             >;
         };
 
@@ -853,12 +927,20 @@
         // stacked under kb_alt, win_func's replacements cannot
         // shadow them (v10 fix 7); with kb_alt alone they resolve
         // to the same keys through kb_alt itself.
+        // JIS correction (v10 fix 8): position 29 becomes
+        // RIGHT_BRACKET and position 32 becomes BACKSLASH
+        // (kb_alt's "[" / "]" type "@" / "[" under JIS; the
+        // fix 7 mirror values are replaced by their JIS
+        // forms). Positions 5-9 restore kb_alt's letters
+        // Y / U / E / R / T against the new JIS entries in
+        // win_num / win_func, and position 33 restores
+        // kb_alt's B against the win_base JIS entry at 33.
 
         win_alt {
             bindings = <
-&trans  &trans  &trans  &trans  &trans                      &trans  &trans  &trans     &trans     &trans
+&trans  &trans  &trans  &trans  &trans                      &kp Y  &kp U  &kp E        &kp R        &kp T
 &trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &kp LC(V)  &kp LC(C)  &kp LC(X)
-&trans  &trans  &trans  &trans  &trans  &trans      &trans  &kp LEFT_BRACKET  &kp X  &kp C     &kp RIGHT_BRACKET     &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &kp RIGHT_BRACKET  &kp X  &kp C     &kp BACKSLASH     &kp B
 &trans  &trans  &trans  &trans  &trans  &trans      &trans  &kp SPACE                            &trans
             >;
         };
@@ -892,12 +974,19 @@
         // win_base modifier swap would otherwise shadow.
         // Positions 32 / 36 are &trans in sys_layer, so the
         // swapped base mod-taps show through, as in Mac mode.
+        // JIS restores (v10 fix 8): position 4 = &tog_on 8,
+        // positions 5-9 = &bt BT_SEL 0-4, position 28 =
+        // &bootloader and position 33 = &bt BT_CLR, against
+        // the new JIS entries in win_base (28 / 33) and
+        // win_num / win_func / win_alt (4-9), which would
+        // otherwise shadow the sys keys when the sys layer
+        // is stacked over a momentary layer in Win mode.
 
         win_sys {
             bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &tog_on 8  &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &bootloader  &trans  &trans  &trans  &trans  &bt BT_CLR
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &bt BT_CLR_ALL
             >;
         };
