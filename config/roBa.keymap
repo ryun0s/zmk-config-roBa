@@ -295,6 +295,38 @@
 //     unintended differences, and the previously intended
 //     differences (macro swaps, copy swaps, GUI/Ctrl
 //     swap, scroll entries 6 -> 15) are unchanged.
+//
+// v10 fix 9 (2026-12-06, hold-tap feel matched to the
+// Keyball's QMK defaults):
+//   - The user reported that tapping Z (&mt LEFT_SHIFT Z,
+//     fix 4) often came out as Shift. The Keyball39's
+//     stock QMK firmware (Yowkees/keyball, checked in the
+//     actual source: keyboard and keymap config.h and
+//     keymap.c) defines no tapping overrides at all --
+//     no TAPPING_TERM (so QMK's default 200 ms), no
+//     PERMISSIVE_HOLD, no HOLD_ON_OTHER_KEY_PRESS, and
+//     no tapping hooks. With both of those off, QMK never
+//     lets an interrupting key force the hold decision:
+//     the key is a tap if it is itself released within
+//     the term, a hold only once the term expires. That
+//     is exactly ZMK's "tap-preferred" flavor.
+//   - This keymap had &mt at flavor "balanced" (stock
+//     roBa inheritance), where releasing another key
+//     while the mod-tap is still held decides HOLD --
+//     the equivalent of QMK's PERMISSIVE_HOLD, which the
+//     Keyball does not use. Rollover typing (press Z,
+//     press and release the next letter before Z comes
+//     up) therefore produced Shift instead of Z. &mt is
+//     now "tap-preferred", like &lt already was by ZMK's
+//     predefined behavior, so mod-taps and layer-taps
+//     decide the same way as on the Keyball.
+//   - The numbers already matched and are unchanged:
+//     tapping-term stays at the 200 ms default
+//     (= TAPPING_TERM 200), and quick-tap-ms stays 200
+//     (QMK's QUICK_TAP_TERM defaults to TAPPING_TERM,
+//     giving the same tap-then-hold repeat set in v7).
+//     No bindings changed; both modes are otherwise
+//     identical to fix 8.
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
@@ -304,7 +336,7 @@
 &lt { quick-tap-ms = <200>; };
 
 &mt {
-    flavor = "balanced";
+    flavor = "tap-preferred";
     quick-tap-ms = <200>;
 };
 
