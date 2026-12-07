@@ -30,6 +30,17 @@
 //  15 win_scroll = Windows-mode scroll layer (v10 fix; all
 //                 transparent like layer 6, in scroll-layers so the
 //                 driver reaches SCROLL above the flag layer 8)
+//  16 num_mouse = kb_num-over-kb_mouse composite (v10 fix 10;
+//                 conditional: 2 + 5)
+//  17 win_num_mouse = Windows twin of 16 (conditional: 8 + 2 + 5)
+//  18 num_mouse_scroll = all-transparent scroll marker (v10
+//                 fix 10; conditional: 2 + 5 + 6, in scroll-layers)
+//  19 win_num_mouse_scroll = Windows twin of 18 (conditional:
+//                 8 + 2 + 5 + 15, in scroll-layers)
+//  20 num_mouse_sys_move = all-transparent MOVE marker (v10
+//                 fix 10; conditional: 2 + 5 + 6 + 7; keeps the
+//                 driver at MOVE when the sys layer is stacked
+//                 over the scroll marker 18)
 //
 // v2 (2026-12-05, after on-device check):
 //   - Right thumb positions 40/41 were swapped in v1; fixed in all layers
@@ -327,6 +338,72 @@
 //     giving the same tap-then-hold repeat set in v7).
 //     No bindings changed; both modes are otherwise
 //     identical to fix 8.
+//
+// v10 fix 10 (2026-12-07, number layer outranks AML
+// while it is open):
+//   - Holding LT(2) and moving the ball activates the
+//     automouse layer (5), which outranks kb_num (2), so
+//     kb_mouse's six non-transparent keys shadowed the
+//     number layer where they collide: position 13 (MB3
+//     instead of NUMBER_6), 29 (X instead of Macro 10),
+//     30 (MB1 instead of LEFT_ARROW) and 32 (&mt
+//     LEFT_GUI A, typing A, instead of RIGHT_ARROW).
+//     Positions 18 / 20 carry MB1 / MB2 in both layers
+//     and were unaffected. The same collision applied
+//     in Win mode (win_mouse above win_num).
+//   - Fix: two conditional composite layers. num_mouse
+//     (16) appears while layers 2 and 5 are both active
+//     and carries, per position, kb_num's value where
+//     kb_num is non-transparent and kb_mouse's value
+//     otherwise. Every kb_mouse key sits at a position
+//     where kb_num also has a key, so the composite
+//     comes out token-for-token identical to kb_num; it
+//     is written out in full anyway, so the rule stays
+//     visible if either layer ever changes.
+//     win_num_mouse (17) is the Windows twin
+//     (condition 8 + 2 + 5), built from the Win
+//     resolution with the same priority: win_num /
+//     kb_num first, then win_mouse / kb_mouse, then
+//     transparent, so the win_base entries (16 = &mo 15,
+//     28 = SQT, 42 = the swapped mod-tap) still show
+//     through exactly as before. Where 17 is
+//     transparent, 16 is transparent too (checked
+//     mechanically), so no Mac value leaks into a Win
+//     stack through 16. Unless layers 2 and 5 are both
+//     on, the new layers never activate: AML alone and
+//     the number layer alone are unchanged.
+//   - Driver: the PMW3610 driver picks SCROLL purely
+//     by whether the single highest active layer is in
+//     scroll-layers (verified in pmw3610.c,
+//     get_input_mode_for_current_layer). Layers 16 /
+//     17 become the highest layer exactly in the stacks
+//     they fix, where MOVE is the correct mode, so the
+//     pick is unchanged there. The one stack whose pick
+//     would flip is scroll entered on top of 2 + 5
+//     (through the position-16 &mo fall-through), so
+//     two all-transparent marker layers are listed in
+//     scroll-layers as well: num_mouse_scroll (18,
+//     condition 2 + 5 + 6) and win_num_mouse_scroll
+//     (19, condition 8 + 2 + 5 + 15). With them, the
+//     driver's mode pick is unchanged in every stack,
+//     and the scroll layers still outrank AML. One
+//     stack needs the opposite marker: with the sys
+//     layer (7) stacked over 2 + 5 + 6, the highest
+//     layer before this fix was 7 (MOVE), so
+//     num_mouse_sys_move (20, condition 2 + 5 + 6 + 7,
+//     all transparent and NOT in scroll-layers) sits
+//     above 18 there and keeps the pick at MOVE. (Win
+//     mode needs no twin: win_scroll 15 already
+//     outranks win_sys 14, so its pick was SCROLL
+//     before and stays SCROLL.)
+//   - The full mechanical audit was re-run: stacks
+//     that do not combine layers 2 + 5 are
+//     token-identical to fix 9 in both modes, the
+//     2 + 5 stacks resolve to the num-priority
+//     expectation at all 43 positions (Win included),
+//     and the driver mode pick is unchanged in every
+//     stack. Layers 0-7 are untouched, so Mac mode
+//     bindings are unchanged.
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
@@ -352,9 +429,13 @@
     // Layer 15 (win_scroll, v10 fix) is the Windows-mode twin of 6:
     // the Win flag layer 8 is always on in Win mode and would
     // otherwise outrank 6, so Win mode enters scroll through 15.
+    // Layers 18 / 19 (v10 fix 10) are all-transparent markers that
+    // exist only while scroll is stacked on top of the number
+    // layer + AML combination (16 / 17); listing them here keeps
+    // the driver's highest-layer pick at SCROLL in those stacks.
 
     automouse-layer = <5>;
-    scroll-layers = <6 15>;
+    scroll-layers = <6 15 18 19>;
 };
 
 / {
@@ -1040,12 +1121,106 @@
 &trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans                          &trans
             >;
         };
+
+        // kb_num-over-kb_mouse composite (v10 fix 10). Appears
+        // only while kb_num (2) and kb_mouse (5, AML) are both
+        // active (conditional layer below), so that while the
+        // number layer is open its keys outrank the AML keys
+        // they collide with (13 / 29 / 30 / 32). Per position
+        // this is kb_num's value where kb_num is
+        // non-transparent and kb_mouse's value otherwise;
+        // every kb_mouse key sits at a position where kb_num
+        // also has a key, so the composite is token-for-token
+        // kb_num. Written out in full so the rule stays visible
+        // if either layer ever changes. Never active without
+        // layers 2 + 5, so AML alone and the number layer alone
+        // resolve exactly as before.
+
+        num_mouse {
+            bindings = <
+&kp ESCAPE      &kp NUMBER_7  &kp NUMBER_8     &kp NUMBER_9  &kp BACKSLASH                         &kp LS(LEFT_BRACKET)  &kp LS(RIGHT_BRACKET)  &kp LS(COMMA)   &kp LS(DOT)      &kp LS(NUMBER_2)
+&kp TAB         &kp NUMBER_4  &kp NUMBER_5     &kp NUMBER_6  &kp SLASH         &trans      &trans  &mkp MB3              &mkp MB1               &kp UP_ARROW    &mkp MB2         &kp LS(NUMBER_1)
+&kp LEFT_SHIFT  &kp NUMBER_1  &kp NUMBER_2     &kp NUMBER_3  &kp LS(NUMBER_8)  &trans      &trans  &macro_10             &kp LEFT_ARROW         &kp DOWN_ARROW  &kp RIGHT_ARROW  &kp LS(SLASH)
+&trans          &trans        &kp NUMBER_0  &trans        &trans            &trans      &trans  &trans                                                                        &trans
+            >;
+        };
+
+        // Windows twin of num_mouse (v10 fix 10). Appears only
+        // while win_base (8), kb_num (2) and kb_mouse (5) are
+        // all active. Built from the Win resolution with the
+        // number layer given priority over AML: per position,
+        // win_num's value where it is non-transparent, else
+        // kb_num's, else win_mouse's, else kb_mouse's, else
+        // transparent. The transparent positions (15 / 16 / 27
+        // / 28 / 34 / 35 / 37-42) fall through to the same
+        // entries as before (win_base's &mo 15 at 16, SQT at
+        // 28 and swapped mod-tap at 42 among them), and
+        // num_mouse (16), which is also active in this stack,
+        // is transparent at exactly the same positions, so no
+        // Mac value leaks through it.
+
+        win_num_mouse {
+            bindings = <
+&kp ESCAPE  &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &kp INT1  &kp LS(RIGHT_BRACKET)  &kp LS(BACKSLASH)  &kp LS(COMMA)  &kp LS(DOT)  &kp LEFT_BRACKET
+&kp TAB  &kp NUMBER_4  &kp NUMBER_5  &kp NUMBER_6  &kp SLASH  &trans  &trans  &mkp MB3  &mkp MB1  &kp UP_ARROW  &mkp MB2  &kp LS(NUMBER_1)
+&kp LEFT_SHIFT  &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp LS(SQT)  &trans  &trans  &macro_10  &kp LEFT_ARROW  &kp DOWN_ARROW  &kp RIGHT_ARROW  &kp LS(SLASH)
+&trans  &trans  &kp NUMBER_0  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+        };
+
+        // All-transparent scroll markers (v10 fix 10). These
+        // exist only while a scroll layer is stacked on top of
+        // the number layer + AML combination, and are listed in
+        // &trackball scroll-layers so the PMW3610 driver (which
+        // keys SCROLL off the single highest active layer)
+        // still picks SCROLL in those stacks instead of MOVE.
+        // They carry no bindings and never change key
+        // resolution: every position falls through to
+        // num_mouse / win_num_mouse below.
+
+        num_mouse_scroll {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans                      &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans                          &trans
+            >;
+        };
+
+        win_num_mouse_scroll {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans                      &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans                          &trans
+            >;
+        };
+
+        // All-transparent MOVE marker (v10 fix 10). Exists only
+        // while the sys layer is stacked over the number layer
+        // + AML + scroll combination, where the highest layer
+        // before this fix was the sys layer itself (7, MOVE):
+        // sitting above the scroll marker 18 without being in
+        // scroll-layers, it keeps the PMW3610 driver's pick at
+        // MOVE in that one stack. Carries no bindings and never
+        // changes key resolution.
+
+        num_mouse_sys_move {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans                      &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans      &trans  &trans                          &trans
+            >;
+        };
     };
 
     // Windows-mode overlays (v10; win_shift / win_num / win_mouse /
     // win_sys added by v10 fix 3). All of them are driven only by
     // these conditions; per the ZMK docs a then-layer must not be
-    // toggled by any other behavior.
+    // toggled by any other behavior. The num_mouse conditions
+    // (v10 fix 10) follow the same rule: layers 16-20 are driven
+    // only here, and none of them appears in any if-layers list.
 
     conditional_layers {
         compatible = "zmk,conditional-layers";
@@ -1078,6 +1253,37 @@
         win_sys_cond {
             if-layers = <8 7>;
             then-layer = <14>;
+        };
+
+        // Number layer over AML (v10 fix 10): the composite
+        // layers appear only while the number layer and AML
+        // are both on (plus the Win flag for the twin), and
+        // the scroll markers only while a scroll layer is
+        // stacked on top of that combination.
+
+        num_mouse_cond {
+            if-layers = <2 5>;
+            then-layer = <16>;
+        };
+
+        win_num_mouse_cond {
+            if-layers = <8 2 5>;
+            then-layer = <17>;
+        };
+
+        num_mouse_scroll_cond {
+            if-layers = <2 5 6>;
+            then-layer = <18>;
+        };
+
+        win_num_mouse_scroll_cond {
+            if-layers = <8 2 5 15>;
+            then-layer = <19>;
+        };
+
+        num_mouse_sys_move_cond {
+            if-layers = <2 5 6 7>;
+            then-layer = <20>;
         };
     };
 };
