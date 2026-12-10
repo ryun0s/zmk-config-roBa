@@ -78,13 +78,14 @@
         enable-eager-mode;
         suppress-movement;
 
-        gesture_launchpad {
+        gesture_spotlight {
             pattern = <GESTURE_UP>;
-            // Ctrl+Opt+L: F4 does not open Launchpad on the
-            // user's Mac (function keys are not in Apple mode,
-            // confirmed on-device 2026-12-10), so Launchpad has
-            // this shortcut assigned in System Settings instead.
-            bindings = <&kp LC(LA(L))>;
+            // Cmd+Space = Spotlight on the user's Mac (his
+            // Keyboard Shortcuts settings, 2026-12-10).
+            // Originally Launchpad, but F4 does not open it on
+            // his Mac and the Launchpad shortcut category is
+            // gone from his settings, so he chose Spotlight.
+            bindings = <&kp LG(SPACE)>;
         };
 
         gesture_cmd_left {
