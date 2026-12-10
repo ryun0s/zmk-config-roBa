@@ -93,9 +93,9 @@
             bindings = <&kp LG(RIGHT_ARROW)>;
         };
 
-        gesture_ctrl_opt_cmd_k {
+        gesture_mission_control {
             pattern = <GESTURE_DOWN>;
-            bindings = <&kp LC(LA(LG(K)))>;
+            bindings = <&kp LC(UP_ARROW)>;
         };
     };
 };
