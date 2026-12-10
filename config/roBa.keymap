@@ -916,8 +916,11 @@
         //   win_func / win_alt / win_mouse / win_sys).
         // - JIS symbol correction (v10 fix 8): position 28 =
         //   &kp SQT (kb_base COLON types "+" under JIS),
-        //   position 33 = &lt 4 LS(MINUS) (tap only; the
-        //   kb_base &lt 4 EQUAL tap types "^" under JIS),
+        //   position 33 = &lt 4 LS(SEMICOLON) (tap only;
+        //   the kb_base &lt 4 PLUS tap is LS(EQUAL), which
+        //   types "~" under JIS, while LS(SEMICOLON) is
+        //   the JIS "+"; while the kb_base tap was EQUAL
+        //   this was &lt 4 LS(MINUS) for the JIS "="),
         //   and the mod-tap taps at 36 / 42 become
         //   LS(NUMBER_8) / LS(NUMBER_9) (JIS "(" / ")").
         //   Mac layers that put a different key at 28 / 33
@@ -927,7 +930,7 @@
             bindings = <
 &trans  &trans  &trans  &trans  &trans                      &trans  &trans  &trans    &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans      &mo 15  &trans  &trans  &lt 15 K  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans      &kp SQT  &trans  &trans  &trans    &mt LEFT_CONTROL DOT  &lt 4 LS(MINUS)
+&trans  &trans  &trans  &trans  &trans  &trans      &kp SQT  &trans  &trans  &trans    &mt LEFT_CONTROL DOT  &lt 4 LS(SEMICOLON)
 &trans  &trans  &mt LEFT_GUI LS(NUMBER_8)  &trans  &trans  &trans      &trans  &trans                            &mt RIGHT_GUI LS(NUMBER_9)
             >;
         };
@@ -951,7 +954,7 @@
         // (was the fix 3 restore &kp RIGHT_PARENTHESIS, which
         // types nothing under JIS), and position 33 restores
         // kb_shift's SEMICOLON against the win_base JIS entry
-        // at 33 (&lt 4 LS(MINUS)).
+        // at 33 (&lt 4 LS(SEMICOLON)).
 
         win_shift {
             bindings = <
