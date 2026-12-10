@@ -19,6 +19,20 @@
         status = "okay";
         compatible = "zmk,input-listener";
         device = <&trackball>;
+
+        // Pointer mode: the COROPIT sensor reads vertical motion
+        // weaker than horizontal, so scale Y only, by 3/2.
+        input-processors = <&zip_y_scaler 3 2>;
+
+        // Scroll mode (the driver's scroll-layers in &trackball):
+        // halve both wheel axes. A layer override replaces the base
+        // processors while any of its layers is active, so the Y
+        // scaler above never compounds into scrolling (vertical
+        // scroll is 1/2, the same as horizontal).
+        scroll_scaling {
+            layers = <6 15 18 19>;
+            input-processors = <&zip_scroll_scaler 1 2>;
+        };
     };
 };
 
