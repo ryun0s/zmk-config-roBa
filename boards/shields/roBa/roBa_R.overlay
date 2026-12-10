@@ -1,5 +1,7 @@
 #include "roBa.dtsi"
 #include <input/processors.dtsi>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/mouse-gesture.h>
 
 &default_transform {
     col-offset = <6>;
@@ -21,9 +23,21 @@
         compatible = "zmk,input-listener";
         device = <&trackball>;
 
-        // Pointer mode: the COROPIT sensor reads vertical motion
-        // weaker than horizontal, so scale Y only, by 3/2.
-        input-processors = <&zip_y_scaler 3 2>;
+        // Pointer mode: gesture recognition first (raw counts;
+        // it zeroes movement itself while a gesture is active),
+        // then the COROPIT Y scaler (vertical reads weaker than
+        // horizontal, scaled 3/2 as before).
+        input-processors = <&zip_mouse_gesture &zip_y_scaler 3 2>;
+
+        // Gesture set B: while the gesture layer (21) is held
+        // open by the MINUS key, swap the chain to the
+        // always-active second instance below. The Y scaler
+        // stays in the chain so any movement the gesture does
+        // not consume behaves exactly like pointer mode.
+        gesture_b {
+            layers = <21>;
+            input-processors = <&zip_mouse_gesture_b &zip_y_scaler 3 2>;
+        };
 
         // Scroll mode (the driver's scroll-layers in &trackball):
         // scale both wheel axes by 3/4 (was 1/2 until 2026-12-10,
@@ -34,6 +48,73 @@
         scroll_scaling {
             layers = <6 15 18 19>;
             input-processors = <&zip_scroll_scaler 3 4>;
+        };
+    };
+
+    // Gesture set B instance (MINUS key). always-active: it
+    // only sits in the chain while layer 21 is up, i.e. while
+    // the MINUS key is held, so no activation key is needed.
+    zip_mouse_gesture_b: zip_mouse_gesture_b {
+        compatible = "zmk,input-processor-mouse-gesture";
+        #input-processor-cells = <0>;
+        always-active;
+        stroke-size = <300>;
+        enable-eager-mode;
+        suppress-movement;
+
+        gesture_ctrl_shift_d {
+            pattern = <GESTURE_UP>;
+            bindings = <&kp LC(LS(D))>;
+        };
+
+        gesture_opt_shift_o {
+            pattern = <GESTURE_LEFT>;
+            bindings = <&kp LA(LS(O))>;
+        };
+
+        gesture_minimize_right {
+            pattern = <GESTURE_RIGHT>;
+            bindings = <&kp LG(M)>;
+        };
+
+        gesture_minimize_down {
+            pattern = <GESTURE_DOWN>;
+            bindings = <&kp LG(M)>;
+        };
+    };
+};
+
+// Gesture set A (PLUS key). Activated momentarily by
+// &mouse_gesture_kp on kb_base position 33; the activation
+// state is global to the module, and this instance is the one
+// in the default chain, so it answers while set B's layer is
+// down. Written by node path, not by &zip_mouse_gesture label:
+// the label is defined by the module dtsi included from the
+// keymap, which is processed after this overlay.
+/ {
+    zip_mouse_gesture {
+        stroke-size = <300>;
+        enable-eager-mode;
+        suppress-movement;
+
+        gesture_launchpad {
+            pattern = <GESTURE_UP>;
+            bindings = <&kp F4>;
+        };
+
+        gesture_cmd_left {
+            pattern = <GESTURE_LEFT>;
+            bindings = <&kp LG(LEFT_ARROW)>;
+        };
+
+        gesture_cmd_right {
+            pattern = <GESTURE_RIGHT>;
+            bindings = <&kp LG(RIGHT_ARROW)>;
+        };
+
+        gesture_ctrl_opt_cmd_k {
+            pattern = <GESTURE_DOWN>;
+            bindings = <&kp LC(LA(LG(K)))>;
         };
     };
 };
