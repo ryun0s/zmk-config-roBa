@@ -99,7 +99,11 @@
 
         gesture_launchpad {
             pattern = <GESTURE_UP>;
-            bindings = <&kp F4>;
+            // Ctrl+Opt+L: F4 does not open Launchpad on the
+            // user's Mac (function keys are not in Apple mode,
+            // confirmed on-device 2026-12-10), so Launchpad has
+            // this shortcut assigned in System Settings instead.
+            bindings = <&kp LC(LA(L))>;
         };
 
         gesture_cmd_left {
