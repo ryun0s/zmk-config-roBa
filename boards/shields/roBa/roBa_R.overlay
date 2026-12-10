@@ -99,7 +99,11 @@
 
         gesture_mission_control {
             pattern = <GESTURE_DOWN>;
-            bindings = <&kp LC(UP_ARROW)>;
+            // Cmd+Up: the user's Mac has Mission Control
+            // assigned to Cmd+Up (seen in his Keyboard
+            // Shortcuts settings, 2026-12-10), not the
+            // default Ctrl+Up.
+            bindings = <&kp LG(UP_ARROW)>;
         };
     };
 };
